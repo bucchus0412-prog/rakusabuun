@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ココフォリア 差分名抽出</title>
+<style>
+  body { font-family: sans-serif; }
+  textarea { width: 100%; height: 180px; }
+  pre {
+    background: #f4f4f4;
+    padding: 10px;
+    min-height: 100px;
+    white-space: pre-wrap;
+  }
+  button, select, label {
+    margin-top: 6px;
+    margin-right: 6px;
+  }
+  .copied {
+    color: green;
+    margin-left: 8px;
+  }
+  .count {
+    margin-top: 6px;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<h2>差分コード貼り付け</h2>
+<textarea id="input" placeholder="facesのコードをここに貼る"></textarea>
+
+<br>
+<select id="sortMode">
+  <option value="input">入力順</option>
+  <option value="ja">日本語順（50音）</option>
+  <option value="code">文字コード順（ABC / 123）</option>
+</select>
+
+<label>
+  <input type="checkbox" id="reverse">
+  逆順
+</label>
+
+<br>
+<button onclick="extract()">抽出</button>
+<button onclick="copyResult()">コピー</button>
+<span id="copyMessage" class="copied"></span>
+
+<div id="count" class="count"></div>
+
+<h2>抽出結果</h2>
+<pre id="output"></pre>
+
+<script>
+let lastResult = [];
+
+function extract() {
+  const text = document.getElementById("input").value;
+  const sortMode = document.getElementById("sortMode").value;
+  const reverse = document.getElementById("reverse").checked;
+
+  const matches = [...text.matchAll(/"label"\s*:\s*"(@[^"]+)"/g)];
+  const labels = matches.map(m => m[1]);
+
+  // 重複削除（入力順保持）
+  const unique = [...new Set(labels)];
+  let result = [...unique];
+
+  if (sortMode === "ja") {
+    result.sort((a, b) => a.localeCompare(b, "ja"));
+  } else if (sortMode === "code") {
+    result.sort();
+  }
+
+  if (reverse) {
+    result.reverse();
+  }
+
+  lastResult = result;
+
+  document.getElementById("output").textContent =
+    result.join("\n");
+
+  document.getElementById("count").textContent =
+    `差分数：${result.length} 件`;
+
+  document.getElementById("copyMessage").textContent = "";
+}
+
+function copyResult() {
+  if (!lastResult.length) return;
+
+  navigator.clipboard.writeText(lastResult.join("\n")).then(() => {
+    document.getElementById("copyMessage").textContent = "コピーしました！";
+    setTimeout(() => {
+      document.getElementById("copyMessage").textContent = "";
+    }, 1500);
+  });
+}
+</script>
+
+</body>
+</html>
